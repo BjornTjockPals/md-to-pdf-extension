@@ -1,0 +1,10 @@
+.vscode/**
+.venv/**
+.git/**
+.github/**
+.gitignore
+__pycache__/**
+tests/**
+samples/**
+*.vsix
+*.pdf

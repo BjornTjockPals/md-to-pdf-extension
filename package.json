@@ -1,0 +1,57 @@
+{
+  "name": "md-to-pdf",
+  "displayName": "MD to PDF",
+  "description": "Convert Markdown files to beautiful PDF documents",
+  "version": "1.0.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/local/md-to-pdf"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "md-to-pdf.convert",
+        "title": "Convert MD to PDF",
+        "icon": "$(file-pdf)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "md-to-pdf.convert",
+          "when": "resourceExtname == .md",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "md-to-pdf.convert",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "md-to-pdf.convert",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "md-to-pdf.convert",
+        "key": "ctrl+shift+m",
+        "when": "editorLangId == markdown"
+      }
+    ]
+  }
+}

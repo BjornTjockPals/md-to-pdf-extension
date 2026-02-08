@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.vsix
+*.pdf
+*.pyc
+node_modules/
+.vscode/
+samples/assets/photo.png
+samples/assets/icon.png
+samples/ans*.png
+samples/images/

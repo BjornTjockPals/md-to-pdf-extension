@@ -1,0 +1,66 @@
+# MD to PDF - VS Code Extension
+
+Convert Markdown files to beautifully formatted PDF documents directly from VS Code.
+
+## Features
+
+- **Right-click conversion** — right-click any `.md` file in the explorer or editor
+- **Keyboard shortcut** — `Ctrl+Shift+M` in any Markdown file
+- **Title bar button** — click the PDF icon when editing Markdown
+- **Progress notification** — shows conversion progress
+- **Open PDF** — option to open the generated PDF immediately
+
+## Requirements
+
+- **Python 3** installed and available in PATH (`py` on Windows, `python3` on Linux/Mac)
+- **fpdf2** Python package: `pip install fpdf2`
+
+### Optional (extra features)
+
+- **SVG images**: install `cairosvg` for SVG rasterization
+   - `pip install cairosvg`
+- **Mermaid diagrams**: install Mermaid CLI (or have `npx` available)
+   - `npm install -g @mermaid-js/mermaid-cli`
+
+### Fonts (system)
+
+The extension uses system fonts automatically:
+
+| OS      | Sans-serif          | Monospace          |
+|---------|---------------------|--------------------|
+| Windows | Arial               | Consolas           |
+| macOS   | Arial / Helvetica   | Courier New        |
+| Linux   | Liberation Sans / DejaVu Sans | Liberation Mono / DejaVu Sans Mono |
+
+On Linux, install fonts if needed:
+```bash
+# Debian/Ubuntu
+sudo apt install fonts-liberation fonts-dejavu-core
+
+# Fedora
+sudo dnf install liberation-sans-fonts dejavu-sans-fonts
+```
+
+## Installation
+
+1. Open VS Code
+2. Go to Extensions (`Ctrl+Shift+X`)
+3. Click `...` → **Install from VSIX...**
+4. Select the `.vsix` file
+
+## Usage
+
+1. Open a Markdown file
+2. Either:
+   - Press `Ctrl+Shift+M`
+   - Right-click → **Convert MD to PDF**
+   - Click the PDF icon in the title bar
+3. PDF will be saved next to the `.md` file
+
+## Tests
+
+Run the test suite with Python's built-in test runner:
+
+```bash
+python -m unittest -v
+```
