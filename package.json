@@ -19,36 +19,36 @@
     "configuration": {
       "title": "MD to PDF",
       "properties": {
+        "mdToPdf.keepBlocksTogether": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep paragraphs/quotes/code/tables/images on one page when they fit."
+        },
         "mdToPdf.fontScalePreset": {
           "type": "string",
           "enum": ["small", "normal", "large", "custom"],
           "default": "normal",
-          "description": "Font scale preset. Use custom to apply mdToPdf.fontScale."
+          "description": "Font scale preset: small / normal / large / custom."
         },
         "mdToPdf.fontScale": {
           "type": "number",
           "default": 1.0,
-          "description": "Custom font scale used when preset is custom."
+          "description": "Custom font scale used when preset is custom (0.6–1.6)."
         },
         "mdToPdf.pageBreaks": {
           "type": "boolean",
           "default": true,
-          "description": "Respect page-break directives like <div style=\"page-break-before: always;\"> and \\newpage."
+          "description": "Enable or disable <div style=\"page-break-...\"> and \\newpage directives."
         },
         "mdToPdf.quoteBar": {
           "type": "boolean",
           "default": true,
-          "description": "Draw the vertical bar for blockquotes."
+          "description": "Show or hide the vertical bar in blockquotes."
         },
         "mdToPdf.codeBlockBackground": {
           "type": "boolean",
           "default": true,
-          "description": "Render code blocks with a dark background."
-        },
-        "mdToPdf.keepBlocksTogether": {
-          "type": "boolean",
-          "default": true,
-          "description": "Keep blocks on one page when they fit; allow splitting when disabled."
+          "description": "Toggle dark code block background."
         },
         "mdToPdf.imageMaxWidthMm": {
           "type": "number",

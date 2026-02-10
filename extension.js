@@ -160,12 +160,12 @@ function activate(context) {
         const pdfPath = filePath.replace(/\.md$/, '.pdf');
         const settings = vscode.workspace.getConfiguration('mdToPdf');
         const config = {
+            keepBlocksTogether: settings.get('keepBlocksTogether'),
             fontScalePreset: settings.get('fontScalePreset'),
             fontScale: settings.get('fontScale'),
             pageBreaks: settings.get('pageBreaks'),
             quoteBar: settings.get('quoteBar'),
             codeBlockBackground: settings.get('codeBlockBackground'),
-            keepBlocksTogether: settings.get('keepBlocksTogether'),
             imageMaxWidthMm: settings.get('imageMaxWidthMm'),
             imageDpiFallback: settings.get('imageDpiFallback'),
             fontRegularPath: settings.get('fontRegularPath'),
