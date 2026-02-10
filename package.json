@@ -22,7 +22,7 @@
         "mdToPdf.keepBlocksTogether": {
           "type": "boolean",
           "default": true,
-          "description": "Keep paragraphs/quotes/code/tables/images on one page when they fit."
+          "description": "Keep paragraphs, quotes, code blocks, and tables on one page when they fit."
         },
         "mdToPdf.fontScalePreset": {
           "type": "string",
@@ -53,12 +53,12 @@
         "mdToPdf.imageMaxWidthMm": {
           "type": "number",
           "default": 170,
-          "description": "Maximum image width in mm."
+          "description": "Maximum image width on the page (in mm). A4 page content width is 170mm. Larger images are scaled down to fit."
         },
         "mdToPdf.imageDpiFallback": {
           "type": "number",
           "default": 150,
-          "description": "Fallback DPI for images without real DPI metadata."
+          "description": "Assumed DPI when the image has no DPI metadata. Higher DPI = smaller image; lower DPI = larger image. (Reference: 96 DPI = typical Windows screenshot, 150 DPI = default, 300 DPI = print quality)"
         },
         "mdToPdf.fontRegularPath": {
           "type": "string",

@@ -59,13 +59,15 @@ sudo dnf install liberation-sans-fonts dejavu-sans-fonts
 
 Open VS Code Settings and search for "MD to PDF":
 
-- **Keep blocks together**: keep paragraphs/quotes/code/tables/images on one page when they fit
+- **Keep blocks together**: keep paragraphs, quotes, code blocks, and tables on one page when they fit
 - **Font scale preset**: small / normal / large / custom
 - **Font scale**: used when preset is custom
 - **Page breaks**: enable or disable `<div style="page-break-...">` and `\newpage`
 - **Quote bar**: show or hide the vertical bar in blockquotes
 - **Code block background**: toggle dark code block background
 - **Image sizing**: max width (mm) and fallback DPI for images without metadata
+   - **Max width (mm)**: caps how wide an image can be on the page (A4 content width is 170mm; bigger images scale down)
+   - **DPI fallback**: assumed DPI when missing; higher = smaller image, lower = larger image. (96 DPI = Windows screenshot, 150 DPI = default, 300 DPI = print quality)
 - **Custom font paths**: optional paths to regular/bold/italic/mono fonts
 
 Keybindings are managed in **Keyboard Shortcuts** for the command `md-to-pdf.convert`.
