@@ -55,6 +55,21 @@ sudo dnf install liberation-sans-fonts dejavu-sans-fonts
    - Click the PDF icon in the title bar
 3. PDF will be saved next to the `.md` file
 
+## Settings
+
+Open VS Code Settings and search for "MD to PDF":
+
+- **Font scale preset**: small / normal / large / custom
+- **Font scale**: used when preset is custom
+- **Page breaks**: enable or disable `<div style="page-break-...">` and `\newpage`
+- **Quote bar**: show or hide the vertical bar in blockquotes
+- **Code block background**: toggle dark code block background
+- **Keep blocks together**: keep paragraphs/quotes/code/tables/images on one page when they fit
+- **Image sizing**: max width (mm) and fallback DPI for images without metadata
+- **Custom font paths**: optional paths to regular/bold/italic/mono fonts
+
+Keybindings are managed in **Keyboard Shortcuts** for the command `md-to-pdf.convert`.
+
 ## Tests
 
 Run the test suite with Python's built-in test runner:

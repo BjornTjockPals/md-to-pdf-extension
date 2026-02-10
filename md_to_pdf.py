@@ -1,5 +1,6 @@
 from fpdf import FPDF
 from PIL import Image as PILImage
+import json
 import sys
 import os
 import re
@@ -114,19 +115,25 @@ FONT_MONO_BOLD = {
 
 
 class MarkdownPDF(FPDF):
-    def __init__(self):
+    def __init__(self, config=None):
         super().__init__()
+        self.config = config or {}
+        self.scale = self._resolve_scale(self.config)
         self.add_page()
         self.set_auto_page_break(auto=True, margin=20)
         self.set_margins(20, 20, 20)
-        self.max_image_width = 170
+        self.max_image_width = float(self.config.get('imageMaxWidthMm', 170))
+        self.image_dpi_fallback = int(self.config.get('imageDpiFallback', 150))
+        self.quote_bar_enabled = bool(self.config.get('quoteBar', True))
+        self.code_block_background = bool(self.config.get('codeBlockBackground', True))
+        self.keep_blocks_together = bool(self.config.get('keepBlocksTogether', True))
 
         # Load fonts cross-platform
-        regular = find_font(FONT_REGULAR)
-        bold = find_font(FONT_BOLD)
-        italic = find_font(FONT_ITALIC)
-        mono = find_font(FONT_MONO)
-        mono_bold = find_font(FONT_MONO_BOLD)
+        regular = self._choose_font(self.config.get('fontRegularPath'), FONT_REGULAR)
+        bold = self._choose_font(self.config.get('fontBoldPath'), FONT_BOLD)
+        italic = self._choose_font(self.config.get('fontItalicPath'), FONT_ITALIC)
+        mono = self._choose_font(self.config.get('fontMonoPath'), FONT_MONO)
+        mono_bold = self._choose_font(self.config.get('fontMonoBoldPath'), FONT_MONO_BOLD)
 
         if not regular or not bold or not italic:
             print("WARNING: Could not find sans-serif fonts. Install Liberation Sans or DejaVu Sans.")
@@ -145,74 +152,125 @@ class MarkdownPDF(FPDF):
         else:
             self.add_font('Mono', 'B', mono)  # fallback to regular mono
 
+    def _resolve_scale(self, config):
+        preset = (config.get('fontScalePreset') or 'normal').lower()
+        preset_map = {'small': 0.9, 'normal': 1.0, 'large': 1.1}
+        if preset in preset_map:
+            scale = preset_map[preset]
+        else:
+            scale = config.get('fontScale', 1.0)
+        try:
+            scale = float(scale)
+        except (TypeError, ValueError):
+            scale = 1.0
+        return max(0.6, min(1.6, scale))
+
+    def _choose_font(self, custom_path, names_by_os):
+        if custom_path and os.path.exists(custom_path):
+            return custom_path
+        return find_font(names_by_os)
+
+    def _s(self, value):
+        return value * self.scale
+
+    def _page_content_height(self):
+        return self.h - self.t_margin - self.b_margin
+
+    def _ensure_keep_together(self, block_h):
+        if not self.keep_blocks_together:
+            return
+        if block_h <= self._page_content_height() and self.get_y() + block_h > self.h - self.b_margin:
+            self.add_page()
+
+    def _wrap_lines(self, text, max_width):
+        lines = []
+        for raw_line in text.split('\n'):
+            if raw_line == '':
+                lines.append('')
+                continue
+            words = raw_line.split(' ')
+            current = ''
+            for word in words:
+                candidate = word if not current else f"{current} {word}"
+                if self.get_string_width(candidate) <= max_width or not current:
+                    current = candidate
+                else:
+                    lines.append(current)
+                    current = word
+            lines.append(current)
+        return lines
+
     def header(self):
         pass
 
     def footer(self):
         self.set_y(-15)
-        self.set_font('DejaVu', 'I', 8)
+        self.set_font('DejaVu', 'I', self._s(8))
         self.set_text_color(128)
-        self.cell(0, 10, f'Strona {self.page_no()}/{{nb}}', align='C')
+        self.cell(0, self._s(10), f'Strona {self.page_no()}/{{nb}}', align='C')
 
     def _heading_height(self, text, font_name, style, size, line_h):
         """Estimate the height a heading will occupy."""
-        self.set_font(font_name, style, size)
+        self.set_font(font_name, style, self._s(size))
         content_w = self.w - self.l_margin - self.r_margin
         str_w = self.get_string_width(text)
         num_lines = max(1, int(str_w / content_w) + 1)
-        return num_lines * line_h + 4
+        line_h = self._s(line_h)
+        return num_lines * line_h + self._s(4)
 
     def write_title(self, text):
-        h = self._heading_height(text, 'DejaVu', 'B', 18, 12) + 6
+        h = self._heading_height(text, 'DejaVu', 'B', 18, 12) + self._s(6)
         if self.get_y() + h > self.h - self.b_margin:
             self.add_page()
-        self.set_font('DejaVu', 'B', 18)
+        self.set_font('DejaVu', 'B', self._s(18))
         self.set_text_color(26, 26, 46)
-        self.multi_cell(0, 12, text)
+        self.multi_cell(0, self._s(12), text)
         self.set_draw_color(22, 33, 62)
         self.set_line_width(0.5)
         self.line(20, self.get_y(), 190, self.get_y())
-        self.ln(6)
+        self.ln(self._s(6))
 
     def write_h2(self, text):
-        h = self._heading_height(text, 'DejaVu', 'B', 14, 10) + 7
+        h = self._heading_height(text, 'DejaVu', 'B', 14, 10) + self._s(7)
         if self.get_y() + h > self.h - self.b_margin:
             self.add_page()
-        self.ln(4)
-        self.set_font('DejaVu', 'B', 14)
+        self.ln(self._s(4))
+        self.set_font('DejaVu', 'B', self._s(14))
         self.set_text_color(22, 33, 62)
-        self.multi_cell(0, 10, text)
+        self.multi_cell(0, self._s(10), text)
         self.set_draw_color(200, 200, 200)
         self.set_line_width(0.3)
         self.line(20, self.get_y(), 190, self.get_y())
-        self.ln(3)
+        self.ln(self._s(3))
 
     def write_h3(self, text):
-        h = self._heading_height(text, 'DejaVu', 'B', 12, 9) + 5
+        h = self._heading_height(text, 'DejaVu', 'B', 12, 9) + self._s(5)
         if self.get_y() + h > self.h - self.b_margin:
             self.add_page()
-        self.ln(3)
-        self.set_font('DejaVu', 'B', 12)
+        self.ln(self._s(3))
+        self.set_font('DejaVu', 'B', self._s(12))
         self.set_text_color(15, 52, 96)
-        self.multi_cell(0, 9, text)
-        self.ln(2)
+        self.multi_cell(0, self._s(9), text)
+        self.ln(self._s(2))
 
     def write_h4(self, text):
-        h = self._heading_height(text, 'DejaVu', 'B', 11, 8) + 3
+        h = self._heading_height(text, 'DejaVu', 'B', 11, 8) + self._s(3)
         if self.get_y() + h > self.h - self.b_margin:
             self.add_page()
-        self.ln(2)
-        self.set_font('DejaVu', 'B', 11)
+        self.ln(self._s(2))
+        self.set_font('DejaVu', 'B', self._s(11))
         self.set_text_color(34, 34, 34)
-        self.multi_cell(0, 8, text)
-        self.ln(1)
+        self.multi_cell(0, self._s(8), text)
+        self.ln(self._s(1))
 
     def write_paragraph(self, text):
-        self.set_font('DejaVu', '', 10)
+        block_h = self.paragraph_height(text)
+        self._ensure_keep_together(block_h)
+        self.set_font('DejaVu', '', self._s(10))
         self.set_text_color(34, 34, 34)
         text = self.handle_inline_formatting(text)
-        self.multi_cell(0, 6, text)
-        self.ln(2)
+        self.multi_cell(0, self._s(6), text)
+        self.ln(self._s(2))
 
     def handle_inline_formatting(self, text):
         text = re.sub(r'`([^`]+)`', r'\1', text)
@@ -220,42 +278,89 @@ class MarkdownPDF(FPDF):
         text = re.sub(r'\*([^*]+)\*', r'\1', text)
         return text
 
-    @staticmethod
-    def code_block_height(code):
+    def paragraph_height(self, text):
+        self.set_font('DejaVu', '', self._s(10))
+        line_h = self._s(6)
+        content_w = self.w - self.l_margin - self.r_margin
+        text = self.handle_inline_formatting(text)
+        lines = self._wrap_lines(text, content_w)
+        return len(lines) * line_h + self._s(2)
+
+    def code_block_height(self, code):
         """Calculate the height a code block will take."""
         lines = code.strip().split('\n')
-        return len(lines) * 5 + 6
+        return len(lines) * self._s(5) + self._s(6)
 
     def write_code_block(self, code, skip_page_check=False):
-        self.set_fill_color(40, 42, 54)
-        self.set_text_color(205, 214, 244)
-        self.set_font('Mono', '', 8)
+        self.set_font('Mono', '', self._s(8))
+        line_h = self._s(5)
         lines = code.strip().split('\n')
-        block_h = len(lines) * 5 + 6
-        # If block doesn't fit, start new page (unless already handled by look-ahead)
-        if not skip_page_check and self.get_y() + block_h > 270:
-            self.add_page()
+        block_h = len(lines) * line_h + self._s(6)
+        if not self.keep_blocks_together:
+            self._write_code_block_split(lines, line_h)
+            return
+        if not skip_page_check:
+            self._ensure_keep_together(block_h)
         start_y = self.get_y()
-        self.rect(20, start_y, 170, block_h, 'F')
-        self.set_y(start_y + 3)
+        if self.code_block_background:
+            self.set_fill_color(40, 42, 54)
+            self.set_text_color(205, 214, 244)
+            self.rect(20, start_y, 170, block_h, 'F')
+        else:
+            self.set_text_color(34, 34, 34)
+        self.set_y(start_y + self._s(3))
         for line in lines:
             self.set_x(23)
-            self.cell(164, 5, line, new_x="LMARGIN", new_y="NEXT")
-        self.set_y(start_y + block_h + 3)
+            self.cell(164, line_h, line, new_x="LMARGIN", new_y="NEXT")
+        self.set_y(start_y + block_h + self._s(3))
         self.set_text_color(34, 34, 34)
 
+    def _write_code_block_split(self, lines, line_h):
+        pad = self._s(3)
+        idx = 0
+        while idx < len(lines):
+            start_y = self.get_y()
+            min_h = pad + line_h + pad
+            if start_y + min_h > self.h - self.b_margin:
+                self.add_page()
+                start_y = self.get_y()
+            avail = self.h - self.b_margin - start_y
+            max_lines = max(1, int((avail - 2 * pad) // line_h))
+            chunk = lines[idx:idx + max_lines]
+            chunk_h = len(chunk) * line_h + 2 * pad
+            if self.code_block_background:
+                self.set_fill_color(40, 42, 54)
+                self.set_text_color(205, 214, 244)
+                self.rect(20, start_y, 170, chunk_h, 'F')
+            else:
+                self.set_text_color(34, 34, 34)
+            self.set_y(start_y + pad)
+            for line in chunk:
+                self.set_x(23)
+                self.cell(164, line_h, line, new_x="LMARGIN", new_y="NEXT")
+            self.set_y(start_y + chunk_h + pad)
+            idx += len(chunk)
+            if idx < len(lines):
+                self.add_page()
+        self.set_text_color(34, 34, 34)
+        self.ln(self._s(3))
+
     def write_blockquote(self, text):
-        self.set_font('DejaVu', 'I', 10)
+        block_h = self.blockquote_height(text)
+        self._ensure_keep_together(block_h)
+        self.set_font('DejaVu', 'I', self._s(10))
         self.set_text_color(85, 85, 85)
+        line_h = self._s(6)
+        spacer = self._s(4)
         bq_lines = text.split('\n')
         for bq_line in bq_lines:
             if not bq_line.strip():
                 # Empty blockquote line — render as a small spacer with bar
                 start_y = self.get_y()
                 start_page = self.page
-                self.ln(4)
+                self.ln(spacer)
                 end_y = self.get_y()
-                if self.page == start_page:
+                if self.quote_bar_enabled and self.page == start_page:
                     self.set_draw_color(22, 33, 62)
                     self.set_line_width(1)
                     self.line(22, start_y, 22, end_y)
@@ -264,40 +369,57 @@ class MarkdownPDF(FPDF):
             start_y = self.get_y()
             start_page = self.page
             self.set_x(28)
-            self.multi_cell(155, 6, self.handle_inline_formatting(bq_line))
+            self.multi_cell(155, line_h, self.handle_inline_formatting(bq_line))
             end_y = self.get_y()
-            self.set_draw_color(22, 33, 62)
-            self.set_line_width(1)
-            if self.page == start_page:
-                self.line(22, start_y, 22, end_y)
-            else:
-                # Content crossed a page break — draw bar on the new page only
-                self.line(22, self.t_margin, 22, end_y)
-            self.set_line_width(0.3)
-        self.ln(3)
+            if self.quote_bar_enabled:
+                self.set_draw_color(22, 33, 62)
+                self.set_line_width(1)
+                if self.page == start_page:
+                    self.line(22, start_y, 22, end_y)
+                else:
+                    # Content crossed a page break — draw bar on the new page only
+                    self.line(22, self.t_margin, 22, end_y)
+                self.set_line_width(0.3)
+        self.ln(self._s(3))
+
+    def blockquote_height(self, text):
+        self.set_font('DejaVu', 'I', self._s(10))
+        line_h = self._s(6)
+        spacer = self._s(4)
+        total = 0
+        for bq_line in text.split('\n'):
+            if not bq_line.strip():
+                total += spacer
+                continue
+            formatted = self.handle_inline_formatting(bq_line)
+            lines = self._wrap_lines(formatted, 155)
+            total += len(lines) * line_h
+        return total + self._s(3)
 
     def write_bullet(self, text, indent=0):
-        self.set_font('DejaVu', '', 10)
+        self.set_font('DejaVu', '', self._s(10))
         self.set_text_color(34, 34, 34)
         x = 25 + indent * 8
         self.set_x(x)
         bullet_char = chr(0x2022)
-        self.cell(4, 6, bullet_char, new_x="END")
-        self.cell(2, 6, '', new_x="END")
+        self.cell(self._s(4), self._s(6), bullet_char, new_x="END")
+        self.cell(self._s(2), self._s(6), '', new_x="END")
         text = self.handle_inline_formatting(text)
-        self.multi_cell(170 - indent * 8 - 6, 6, text)
-        self.ln(1)
+        self.multi_cell(170 - indent * 8 - self._s(6), self._s(6), text)
+        self.ln(self._s(1))
 
     def write_table(self, headers, rows):
-        self.set_font('DejaVu', 'B', 9)
+        block_h = self.table_height(headers, rows)
+        self._ensure_keep_together(block_h)
+        self.set_font('DejaVu', 'B', self._s(9))
         col_count = len(headers)
         col_w = 170 / col_count
         self.set_fill_color(22, 33, 62)
         self.set_text_color(255, 255, 255)
         for h in headers:
-            self.cell(col_w, 8, self.handle_inline_formatting(h.strip()), border=1, fill=True, align='C')
+            self.cell(col_w, self._s(8), self.handle_inline_formatting(h.strip()), border=1, fill=True, align='C')
         self.ln()
-        self.set_font('DejaVu', '', 9)
+        self.set_font('DejaVu', '', self._s(9))
         for i, row in enumerate(rows):
             if i % 2 == 0:
                 self.set_fill_color(248, 249, 250)
@@ -305,15 +427,20 @@ class MarkdownPDF(FPDF):
                 self.set_fill_color(255, 255, 255)
             self.set_text_color(34, 34, 34)
             for cell in row:
-                self.cell(col_w, 7, self.handle_inline_formatting(cell.strip()), border=1, fill=True)
+                self.cell(col_w, self._s(7), self.handle_inline_formatting(cell.strip()), border=1, fill=True)
             self.ln()
-        self.ln(3)
+        self.ln(self._s(3))
+
+    def table_height(self, headers, rows):
+        header_h = self._s(8)
+        row_h = self._s(7)
+        return header_h + (len(rows) * row_h) + self._s(3)
 
     def write_hr(self):
         self.set_draw_color(200, 200, 200)
         self.set_line_width(0.3)
         self.line(20, self.get_y(), 190, self.get_y())
-        self.ln(5)
+        self.ln(self._s(5))
 
     def write_image(self, path, width=None):
         if not os.path.exists(path):
@@ -329,24 +456,9 @@ class MarkdownPDF(FPDF):
                 return
             img_path = tmp_path
 
-        max_w = self.max_image_width
-        if width is not None:
-            render_width = min(max_w, width)
-        else:
-            try:
-                with PILImage.open(img_path) as im:
-                    img_w_px, img_h_px = im.size
-                    dpi = im.info.get('dpi', None)
-                    if dpi and dpi[0] > 100:
-                        effective_dpi = dpi[0]
-                    else:
-                        # Most screenshots / web images have no real DPI or 72/96.
-                        # Use a higher effective DPI so they don't blow up to full page width.
-                        effective_dpi = 150
-                    img_w_mm = img_w_px / effective_dpi * 25.4
-                render_width = min(max_w, img_w_mm)
-            except Exception:
-                render_width = max_w
+        render_width, render_height = self._compute_image_render_size(img_path, width)
+        if render_height > 0:
+            self._ensure_keep_together(render_height + self._s(5))
         x = (210 - render_width) / 2
         self.image(img_path, x=x, w=render_width)
         self.ln(5)
@@ -356,6 +468,36 @@ class MarkdownPDF(FPDF):
                 os.remove(tmp_path)
             except OSError:
                 pass
+
+    def _compute_image_render_size(self, img_path, width=None):
+        max_w = self.max_image_width
+        if width is not None:
+            render_width = min(max_w, width)
+            try:
+                with PILImage.open(img_path) as im:
+                    img_w_px, img_h_px = im.size
+                render_height = (img_h_px / img_w_px) * render_width if img_w_px else 0
+            except Exception:
+                render_height = 0
+            return render_width, render_height
+
+        try:
+            with PILImage.open(img_path) as im:
+                img_w_px, img_h_px = im.size
+                dpi = im.info.get('dpi', None)
+                if dpi and dpi[0] > 100:
+                    effective_dpi = dpi[0]
+                else:
+                    effective_dpi = self.image_dpi_fallback
+                img_w_mm = img_w_px / effective_dpi * 25.4
+                img_h_mm = img_h_px / effective_dpi * 25.4
+            render_width = min(max_w, img_w_mm)
+            scale = render_width / img_w_mm if img_w_mm else 1
+            render_height = img_h_mm * scale
+        except Exception:
+            render_width = max_w
+            render_height = 0
+        return render_width, render_height
 
 
 def is_heading(line):
@@ -414,13 +556,27 @@ def render_mermaid_diagram(code):
             pass
 
 
+def load_config():
+    raw = os.environ.get('MD_TO_PDF_CONFIG')
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        return {}
+
+
 def parse_md_to_pdf(md_path, pdf_path):
     with open(md_path, 'r', encoding='utf-8') as f:
         lines = f.readlines()
 
     base_dir = os.path.dirname(os.path.abspath(md_path))
-    pdf = MarkdownPDF()
+    config = load_config()
+    pdf = MarkdownPDF(config)
     pdf.alias_nb_pages()
+    enable_page_breaks = bool(config.get('pageBreaks', True))
+    keep_blocks_together = bool(config.get('keepBlocksTogether', True))
 
     i = 0
     while i < len(lines):
@@ -523,13 +679,14 @@ def parse_md_to_pdf(md_path, pdf_path):
             continue
 
         if line.strip().startswith('<div') or line.strip().startswith('</div'):
-            if 'page-break' in line or 'break-before' in line or 'break-after' in line:
+            if enable_page_breaks and ('page-break' in line or 'break-before' in line or 'break-after' in line):
                 pdf.add_page()
             i += 1
             continue
 
         if line.strip().lower() in ('\\newpage', '\\pagebreak'):
-            pdf.add_page()
+            if enable_page_breaks:
+                pdf.add_page()
             i += 1
             continue
 
@@ -543,21 +700,21 @@ def parse_md_to_pdf(md_path, pdf_path):
             i += 1
 
         # Look-ahead: if next non-empty content is a code block, keep paragraph + code together
-        j = i
-        while j < len(lines) and not lines[j].strip():
-            j += 1
-        if j < len(lines) and lines[j].strip().startswith('```'):
-            # Peek at the code block to calculate its height
-            code_lines = []
-            k = j + 1
-            while k < len(lines) and not lines[k].strip().startswith('```'):
-                code_lines.append(lines[k].rstrip())
-                k += 1
-            code_h = MarkdownPDF.code_block_height('\n'.join(code_lines))
-            para_h = 8  # approximate height of a short paragraph
-            combined = para_h + code_h
-            if pdf.get_y() + combined > 270:
-                pdf.add_page()
+        if keep_blocks_together:
+            j = i
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            if j < len(lines) and lines[j].strip().startswith('```'):
+                # Peek at the code block to calculate its height
+                code_lines = []
+                k = j + 1
+                while k < len(lines) and not lines[k].strip().startswith('```'):
+                    code_lines.append(lines[k].rstrip())
+                    k += 1
+                code_h = pdf.code_block_height('\n'.join(code_lines))
+                para_h = pdf.paragraph_height('\n'.join(para_lines))
+                combined = para_h + code_h
+                pdf._ensure_keep_together(combined)
 
         pdf.write_paragraph('\n'.join(para_lines))
 

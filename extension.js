@@ -158,6 +158,22 @@ function activate(context) {
             ? workspaceScript
             : path.join(context.extensionPath, 'md_to_pdf.py');
         const pdfPath = filePath.replace(/\.md$/, '.pdf');
+        const settings = vscode.workspace.getConfiguration('mdToPdf');
+        const config = {
+            fontScalePreset: settings.get('fontScalePreset'),
+            fontScale: settings.get('fontScale'),
+            pageBreaks: settings.get('pageBreaks'),
+            quoteBar: settings.get('quoteBar'),
+            codeBlockBackground: settings.get('codeBlockBackground'),
+            keepBlocksTogether: settings.get('keepBlocksTogether'),
+            imageMaxWidthMm: settings.get('imageMaxWidthMm'),
+            imageDpiFallback: settings.get('imageDpiFallback'),
+            fontRegularPath: settings.get('fontRegularPath'),
+            fontBoldPath: settings.get('fontBoldPath'),
+            fontItalicPath: settings.get('fontItalicPath'),
+            fontMonoPath: settings.get('fontMonoPath'),
+            fontMonoBoldPath: settings.get('fontMonoBoldPath')
+        };
 
         vscode.window.withProgress({
             location: vscode.ProgressLocation.Notification,
@@ -165,8 +181,12 @@ function activate(context) {
             cancellable: false
         }, () => {
             return new Promise((resolve, reject) => {
-                execFile(pythonCmd, [scriptPath, filePath], { timeout: 30000 }, (error, stdout, stderr) => {
-                    if (error) {
+                execFile(
+                    pythonCmd,
+                    [scriptPath, filePath],
+                    { timeout: 30000, env: { ...process.env, MD_TO_PDF_CONFIG: JSON.stringify(config) } },
+                    (error, stdout, stderr) => {
+                        if (error) {
                         vscode.window.showErrorMessage(`Błąd: ${error.message}\n${stderr}`);
                         reject(error);
                         return;

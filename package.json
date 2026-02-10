@@ -16,6 +16,77 @@
   "activationEvents": [],
   "main": "./extension.js",
   "contributes": {
+    "configuration": {
+      "title": "MD to PDF",
+      "properties": {
+        "mdToPdf.fontScalePreset": {
+          "type": "string",
+          "enum": ["small", "normal", "large", "custom"],
+          "default": "normal",
+          "description": "Font scale preset. Use custom to apply mdToPdf.fontScale."
+        },
+        "mdToPdf.fontScale": {
+          "type": "number",
+          "default": 1.0,
+          "description": "Custom font scale used when preset is custom."
+        },
+        "mdToPdf.pageBreaks": {
+          "type": "boolean",
+          "default": true,
+          "description": "Respect page-break directives like <div style=\"page-break-before: always;\"> and \\newpage."
+        },
+        "mdToPdf.quoteBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw the vertical bar for blockquotes."
+        },
+        "mdToPdf.codeBlockBackground": {
+          "type": "boolean",
+          "default": true,
+          "description": "Render code blocks with a dark background."
+        },
+        "mdToPdf.keepBlocksTogether": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep blocks on one page when they fit; allow splitting when disabled."
+        },
+        "mdToPdf.imageMaxWidthMm": {
+          "type": "number",
+          "default": 170,
+          "description": "Maximum image width in mm."
+        },
+        "mdToPdf.imageDpiFallback": {
+          "type": "number",
+          "default": 150,
+          "description": "Fallback DPI for images without real DPI metadata."
+        },
+        "mdToPdf.fontRegularPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a regular font file (TTF/OTF)."
+        },
+        "mdToPdf.fontBoldPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a bold font file (TTF/OTF)."
+        },
+        "mdToPdf.fontItalicPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to an italic font file (TTF/OTF)."
+        },
+        "mdToPdf.fontMonoPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a monospace font file (TTF/OTF)."
+        },
+        "mdToPdf.fontMonoBoldPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a monospace bold font file (TTF/OTF)."
+        }
+      }
+    },
     "commands": [
       {
         "command": "md-to-pdf.convert",
