@@ -2,7 +2,7 @@
   "name": "md-to-pdf",
   "displayName": "MD to PDF",
   "description": "Convert Markdown files to beautiful PDF documents",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "local",
   "license": "MIT",
   "repository": {
