@@ -45,13 +45,6 @@
           "group": "navigation"
         }
       ]
-    },
-    "keybindings": [
-      {
-        "command": "md-to-pdf.convert",
-        "key": "ctrl+shift+m",
-        "when": "editorLangId == markdown"
-      }
-    ]
+    }
   }
 }

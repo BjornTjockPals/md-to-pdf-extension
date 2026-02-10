@@ -5,7 +5,6 @@ Convert Markdown files to beautifully formatted PDF documents directly from VS C
 ## Features
 
 - **Right-click conversion** — right-click any `.md` file in the explorer or editor
-- **Keyboard shortcut** — `Ctrl+Shift+M` in any Markdown file
 - **Title bar button** — click the PDF icon when editing Markdown
 - **Progress notification** — shows conversion progress
 - **Open PDF** — option to open the generated PDF immediately
@@ -52,7 +51,6 @@ sudo dnf install liberation-sans-fonts dejavu-sans-fonts
 
 1. Open a Markdown file
 2. Either:
-   - Press `Ctrl+Shift+M`
    - Right-click → **Convert MD to PDF**
    - Click the PDF icon in the title bar
 3. PDF will be saved next to the `.md` file
